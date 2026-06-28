@@ -1,0 +1,72 @@
+#pragma once
+
+#include <Arduino.h>
+#include <string>
+
+enum class TextAlign
+{
+  Left,
+  Right,
+  Center
+};
+
+enum class ButtonEvent
+{
+  None,
+  ShortPush,
+  MidPush,
+  LongPush,
+  DoublePush
+};
+
+class PiggyBackClass
+{
+public:
+  void begin();
+  void update();
+
+  void clearScreen();
+  void drawRect(int x, int y, int w, int h, uint16_t fillColor, uint16_t borderColor);
+  void drawText(int x, int y, const std::string &text, uint8_t textSize, uint16_t textColor, uint16_t bgColor, TextAlign align = TextAlign::Left);
+  void drawLine(int y, const std::string &text, uint16_t textColor, uint16_t bgColor);
+
+  void switchDirection();
+  bool getEncoderDirection();
+  int getEncoderDelta();
+  bool isEncoderActive();
+
+  ButtonEvent getEncoderButtonEvent();
+  ButtonEvent getKey0ButtonEvent();
+  bool getButtonState(int pin);
+
+  void initSD();
+  bool isSDReady();
+  std::string getSDStatus();
+
+private:
+  std::string clipText(const std::string &text, int maxChars) const;
+  uint16_t visualColor(uint16_t color) const;
+  int calculateTextX(int x, const std::string &text, uint8_t textSize, TextAlign align) const;
+
+  int8_t lastEncoderA = HIGH;
+  int8_t lastEncoderB = HIGH;
+  int encoderDelta = 0;
+  bool encoderSwapped = false;
+  uint32_t lastEncoderChangeMs = 0;
+
+  uint32_t encBtnPressStartMs = 0;
+  uint32_t encBtnLastReleaseMs = 0;
+  bool encBtnWasPressed = false;
+  int encBtnPushCount = 0;
+
+  uint32_t key0PressStartMs = 0;
+  uint32_t key0LastReleaseMs = 0;
+  bool key0WasPressed = false;
+  int key0PushCount = 0;
+
+  bool sdReady = false;
+
+  ButtonEvent detectButtonEvent(uint32_t &pressStartMs, uint32_t &lastReleaseMs, bool &wasPressed, int &pushCount, int pin);
+};
+
+extern PiggyBackClass piggyBack;

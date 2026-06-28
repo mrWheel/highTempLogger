@@ -1,0 +1,302 @@
+PROJECT
+
+Ik bouw een temperatuurlogger voor een Ooni Koda 12 pizzaoven.
+
+Hardware:
+
+- ESP32-WROOM (NU! later ook ESP32-S3)
+- ST7789 TFT_LCD_Display_EC11 board
+- Rotary encoder
+- KEY0 knop
+- 2x MAX31855
+- 2x K thermocouple
+
+IDE
+
+PlatformIO
+Arduino Framework
+
+Code stijl
+
+- Allman Style
+- 2 spaces indent
+- lowerCamelCase
+- comment boven iedere functie:
+
+//-- Dit doet deze functie
+
+achter iedere functie:
+
+}   // functieNaam()
+
+GEEN uitzonderingen.
+
+----------------------------------------
+DOEL
+----------------------------------------
+
+Eerst moet ALLEEN het display perfect werken.
+
+Dus:
+
+GEEN MQTT
+GEEN WiFi
+GEEN Temperatuur
+
+Pas daarna worden die toegevoegd.
+
+----------------------------------------
+BELANGRIJK
+----------------------------------------
+
+Gebruik NIET de standaard voorbeelden van Adafruit_ST7789.
+
+Gebruik de meegeleverde Groovebox display driver als uitgangspunt.
+
+Ik heb de volgende bestanden:
+
+DisplayDriverClass.cpp
+DisplayDriverClass.h
+appConfig.h
+
+Gebruik die om een nieuwe class te maken:
+
+PiggyBoardDisplayClass
+
+zonder Groovebox afhankelijkheden.
+
+Dus GEEN:
+
+timerEngine
+warpMachine
+settingsStore
+enz.
+
+Alleen display functionaliteit.
+
+----------------------------------------
+Display API
+----------------------------------------
+
+class PiggyBoardDisplayClass
+
+moet bevatten:
+
+begin()
+
+showBootScreen()
+
+addLogLine()
+
+showMainScreen()
+
+setFrontTemperature()
+
+setRearTemperature()
+
+setMqttState()
+
+clearDisplay()
+
+----------------------------------------
+Belangrijk
+----------------------------------------
+
+Tijdens boot:
+
+bootscreen
+
++ logregels
+
+Na boot:
+
+HELE scherm leegmaken
+
+Daarna hoofdscherm tekenen.
+
+Dus NIET tekst over bestaande tekst.
+
+----------------------------------------
+Partial refresh
+----------------------------------------
+
+Iedere widget kent zijn eigen rectangle.
+
+Bij wijziging:
+
+fillRect(oude rectangle)
+
+nieuw tekenen
+
+Dus nooit hele scherm opnieuw tekenen.
+
+----------------------------------------
+Display initialisatie
+----------------------------------------
+
+In de Groovebox werkt het display PERFECT.
+
+Gebruik exact dezelfde SPI initialisatie.
+
+----------------------------------------
+Pinnen
+----------------------------------------
+
+Display:
+
+BLK = 2
+
+RST = 4
+
+CS = 5
+
+SCLK = 18
+
+MOSI = 23
+
+DC = 15
+
+Encoder
+
+BTN = 35
+
+KEY0 = 0
+
+A = 36
+
+B = 39
+
+----------------------------------------
+BELANGRIJK
+----------------------------------------
+
+Er is GEEN MISO nodig voor het TFT.
+
+----------------------------------------
+Display testen
+----------------------------------------
+
+Er is een uitgebreide test gedaan.
+
+Daaruit volgt:
+
+tft.width() = 320
+
+tft.height() = 240
+
+maar het werkelijk bruikbare gebied is NIET standaard.
+
+Experimenten:
+
+Blokje 24x24 pixels.
+
+Gemeten grenzen:
+
+x = 0 ... 136
+
+y = 0 ... 104
+
+Verder ontstaat wrap-around.
+
+Dus de driver moet NIET buiten deze grenzen tekenen.
+
+----------------------------------------
+Belangrijk experiment
+----------------------------------------
+
+Random pixels direct na boot.
+
+Overal waar een fillRect() kwam werd de achtergrond WIT.
+
+Daarom:
+
+Na init:
+
+hardware reset
+
+meerdere fillScreen(BLACK)
+
+Daarna pas tekenen.
+
+----------------------------------------
+Opstartscherm
+----------------------------------------
+
+Tijdens boot:
+
+zwarte achtergrond
+
+kleine logregels
+
+Na boot:
+
+display volledig wissen
+
+hoofdscherm
+
+----------------------------------------
+Hoofdscherm
+----------------------------------------
+
++--------------------------------+
+
+Ooni Stone Logger
+
+FRONT
+
+grote temperatuur
+
+REAR
+
+grote temperatuur
+
+MQTT status
+
++--------------------------------+
+
+----------------------------------------
+PlatformIO
+----------------------------------------
+
+Moet TWEE targets ondersteunen.
+
+ESP32
+
+ESP32-S3
+
+Dus GEEN hardcoded SPI host.
+
+Gebruik compile flags.
+
+----------------------------------------
+BELANGRIJK
+----------------------------------------
+
+De vorige AI probeerde alles met standaard Adafruit ST7789 voorbeelden op te lossen.
+
+Dat werkte NIET.
+
+Gebruik de Groovebox code.
+
+----------------------------------------
+Wat ik wil ontvangen
+----------------------------------------
+
+GEEN patches.
+
+GEEN snippets.
+
+Maar een compleet PlatformIO project.
+
+Dus:
+
+platformio.ini
+
+src/
+
+include/
+
+README.md
+
+Dat project moet direct compileren.
+
