@@ -9,7 +9,7 @@
 static const char* LOG_TAG = "PiggyBack";
 
 #ifndef PROG_VERSION
-#define PROG_VERSION "v0.1.4"
+#define PROG_VERSION "v0.1.8"
 #endif
 
 #ifndef PIN_TFT_CS
@@ -85,12 +85,6 @@ static Adafruit_ST7789 tft(&tftSpi, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST);
 
 const int SAFE_MAX_X = 160;
 const int SAFE_MAX_Y = 128;
-
-const uint32_t SHORT_PUSH_MAX_MS = 40;
-const uint32_t MID_PUSH_MIN_MS = 40;
-const uint32_t MID_PUSH_MAX_MS = 450;
-const uint32_t LONG_PUSH_MIN_MS = 900;
-const uint32_t DOUBLE_PUSH_WINDOW_MS = 400;
 
 PiggyBackClass piggyBack;
 
@@ -351,7 +345,7 @@ ButtonEvent PiggyBackClass::detectButtonEvent(uint32_t &pressStartMs, uint32_t &
     uint32_t pressDuration = nowMs - pressStartMs;
     Serial.printf("[BUTTON] Released: pin=%d, duration=%lu ms\n", pin, pressDuration);
 
-    bool isDoublePush = (nowMs - lastReleaseMs) < DOUBLE_PUSH_WINDOW_MS;
+    bool isDoublePush = (nowMs - lastReleaseMs) < BUTTON_DOUBLE_PUSH_WINDOW_MS;
     lastReleaseMs = nowMs;
 
     if (isDoublePush)
@@ -367,17 +361,17 @@ ButtonEvent PiggyBackClass::detectButtonEvent(uint32_t &pressStartMs, uint32_t &
 
     pushCount = 0;
 
-    if (pressDuration < SHORT_PUSH_MAX_MS)
+    if (pressDuration < BUTTON_SHORT_PUSH_MAX_MS)
     {
       Serial.printf("[BUTTON] ShortPush detected (pin=%d)\n", pin);
       return ButtonEvent::ShortPush;
     }
-    else if (pressDuration < MID_PUSH_MAX_MS)
+    else if (pressDuration < BUTTON_MID_PUSH_MAX_MS)
     {
       Serial.printf("[BUTTON] MidPush detected (pin=%d)\n", pin);
       return ButtonEvent::MidPush;
     }
-    else if (pressDuration >= LONG_PUSH_MIN_MS)
+    else if (pressDuration >= BUTTON_LONG_PUSH_MIN_MS)
     {
       Serial.printf("[BUTTON] LongPush detected (pin=%d)\n", pin);
       return ButtonEvent::LongPush;

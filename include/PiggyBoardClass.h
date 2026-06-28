@@ -3,6 +3,27 @@
 #include <Arduino.h>
 #include <string>
 
+//-- Button timing thresholds (in milliseconds)
+#ifndef BUTTON_SHORT_PUSH_MAX_MS
+#define BUTTON_SHORT_PUSH_MAX_MS 100
+#endif
+
+#ifndef BUTTON_MID_PUSH_MIN_MS
+#define BUTTON_MID_PUSH_MIN_MS 150
+#endif
+
+#ifndef BUTTON_MID_PUSH_MAX_MS
+#define BUTTON_MID_PUSH_MAX_MS 450
+#endif
+
+#ifndef BUTTON_LONG_PUSH_MIN_MS
+#define BUTTON_LONG_PUSH_MIN_MS 900
+#endif
+
+#ifndef BUTTON_DOUBLE_PUSH_WINDOW_MS
+#define BUTTON_DOUBLE_PUSH_WINDOW_MS 400
+#endif
+
 enum class TextAlign
 {
   Left,
