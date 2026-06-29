@@ -1,4 +1,4 @@
-/*** Last Changed: 2026-06-29 - 14:09 ***/
+/*** Last Changed: 2026-06-29 - 16:14 ***/
 #include "PiggyBoardClass.h"
 
 #include <Adafruit_GFX.h>
@@ -146,11 +146,11 @@ void PiggyBackClass::begin()
   tft.setFont(nullptr);
 
   tft.setAddrWindow(0, 0, SAFE_MAX_X - 1, SAFE_MAX_Y - 1);
-  tft.fillScreen(ST77XX_BLACK);
+  tft.fillScreen(PBC_BLACK);
   delay(5);
-  tft.fillRect(0, 0, SAFE_MAX_X, SAFE_MAX_Y, ST77XX_BLACK);
+  tft.fillRect(0, 0, SAFE_MAX_X, SAFE_MAX_Y, PBC_BLACK);
   delay(5);
-  tft.fillRect(0, 0, SAFE_MAX_X, SAFE_MAX_Y, ST77XX_BLACK);
+  tft.fillRect(0, 0, SAFE_MAX_X, SAFE_MAX_Y, PBC_BLACK);
 
   pinMode(PIN_ENC_A, INPUT);
   pinMode(PIN_ENC_B, INPUT);
@@ -189,8 +189,10 @@ void PiggyBackClass::update()
     lastEncoderB = encoderB;
   }
 
-  getEncoderButtonEvent();
-  getKey0ButtonEvent();
+  cachedEncBtnEvent = detectButtonEvent(encBtnPressStartMs, encBtnLastReleaseMs, encBtnWasPressed,
+                                        encBtnPushCount, PIN_ENC_BTN);
+  cachedKey0Event = detectButtonEvent(key0PressStartMs, key0LastReleaseMs, key0WasPressed,
+                                      key0PushCount, PIN_KEY0);
 
 } // update()
 
@@ -198,9 +200,9 @@ void PiggyBackClass::update()
 void PiggyBackClass::clearScreen()
 {
   tft.setAddrWindow(0, 0, SAFE_MAX_X - 1, SAFE_MAX_Y - 1);
-  tft.fillScreen(ST77XX_BLACK);
+  tft.fillScreen(PBC_BLACK);
   delay(5);
-  tft.fillRect(0, 0, SAFE_MAX_X, SAFE_MAX_Y, ST77XX_BLACK);
+  tft.fillRect(0, 0, SAFE_MAX_X, SAFE_MAX_Y, PBC_BLACK);
 
 } // clearScreen()
 
@@ -268,7 +270,7 @@ void PiggyBackClass::drawText(int x, int y, const std::string& text, uint8_t tex
   tft.setTextColor(visualColor(textColor), visualColor(bgColor));
   tft.setTextSize(textSize);
   tft.setCursor(actualX, y);
-  tft.printf("%s", clipText(text, 16).c_str());
+  tft.printf("%s", clipText(text, 25).c_str());
 
 } // drawText()
 
@@ -288,7 +290,7 @@ void PiggyBackClass::drawLine(int y, const std::string& text, uint16_t textColor
     tft.setTextColor(visualColor(textColor), visualColor(bgColor));
     tft.setTextSize(1);
     tft.setCursor(2, y + 1);
-    tft.printf("%s", clipText(text, 16).c_str());
+    tft.printf("%s", clipText(text, 25).c_str());
   }
 
 } // drawLine()
@@ -401,8 +403,8 @@ ButtonEvent PiggyBackClass::detectButtonEvent(uint32_t& pressStartMs, uint32_t& 
 // — Gets encoder button event
 ButtonEvent PiggyBackClass::getEncoderButtonEvent()
 {
-  ButtonEvent event = detectButtonEvent(encBtnPressStartMs, encBtnLastReleaseMs, encBtnWasPressed,
-                                        encBtnPushCount, PIN_ENC_BTN);
+  ButtonEvent event = cachedEncBtnEvent;
+  cachedEncBtnEvent = ButtonEvent::None;
 
   if (event != ButtonEvent::None)
   {
@@ -432,8 +434,8 @@ ButtonEvent PiggyBackClass::getEncoderButtonEvent()
 // — Gets KEY0 button event
 ButtonEvent PiggyBackClass::getKey0ButtonEvent()
 {
-  ButtonEvent event = detectButtonEvent(key0PressStartMs, key0LastReleaseMs, key0WasPressed,
-                                        key0PushCount, PIN_KEY0);
+  ButtonEvent event = cachedKey0Event;
+  cachedKey0Event = ButtonEvent::None;
 
   if (event != ButtonEvent::None)
   {

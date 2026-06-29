@@ -1,180 +1,187 @@
 # Ooni High Temp Logger
 
-Een temperatuur logger voor een Ooni Koda 12 pizzaoven met ST7789 TFT display.
+A temperature logger/datalogger for an Ooni Koda 12 pizza oven. Measures thermocouple temperatures, displays them on a TFT display, and publishes measurements to MQTT.
+
+## Overview
+
+The device measures temperatures via MAX31855 thermocouple amplifiers, displays them in real-time on an ST7789 TFT display, and publishes measurements to an MQTT broker. Users can select desired sensors via a rotary encoder and buttons, and control measurement start/stop.
+
+### Features
+
+- **Sensor Selection**: Menu where users can choose which of 5 sensor positions are active
+- **Real-time Display**: Shows the first 2 selected sensor values
+- **MQTT Publishing**: JSON messages to `ooni/stone/telemetry` every 10 seconds
+- **Measurement Counter**: Displays current measurement number and MQTT connection status
+- **Auto-Reconnect**: Automatic WiFi/MQTT reconnection on disconnect
+- **Dummy Mode**: NUM_MAX31855_BOARDS=0 provides dummy temperatures for testing without hardware
 
 ## Hardware
 
-- ESP32-WROOM (later ook ESP32-S3)
-- ST7789 TFT LCD Display (320x240, bruikbaar: 160x128)
-- Rotary encoder met drukknop (ENC_BTN)
-- KEY0 pushbutton
-- 2x MAX31855 thermocouple amplifiers
-- 2x K-type thermocouples
-- SD card reader (voorbereiding, niet actief)
+- **Microcontroller**: ESP32-WROOM (or ESP32-S3-DevKitC-1)
+- **Display**: ST7789 TFT LCD (320×240, usable area: 160×128)
+- **Input**: Rotary encoder with button (ENC_BTN) + KEY0 pushbutton
+- **Sensors**: Up to 2× MAX31855 thermocouple amplifiers + K-type thermocouples
+- **Connectivity**: WiFi (Arduino WiFi library), MQTT (PubSubClient)
+- **Storage**: SD card reader (preparation; not yet active)
 
-## Pinnen
+## Pin Assignments
 
-### Display (TFT ST7789)
-- BLK (backlight): GPIO 2
-- RST (reset): GPIO 4
-- CS (chip select): GPIO 5
-- SCLK (clock): GPIO 18
-- MOSI (data): GPIO 23
-- DC (data/command): GPIO 15
+Configurable via `platformio.ini` build_flags. Defaults for esp32dev:
 
-### Encoder & Buttons
-- ENC_A: GPIO 36
-- ENC_B: GPIO 39
-- ENC_BTN (encoder button): GPIO 35
-- KEY0 (pushbutton): GPIO 0
+| Function | Pin | GPIO |
+|----------|-----|------|
+| Display BLK (backlight) | - | 2 |
+| Display RST | - | 4 |
+| Display CS | - | 5 |
+| Display SCLK | - | 18 |
+| Display MOSI | - | 23 |
+| Display DC | - | 15 |
+| Encoder A | - | 36 |
+| Encoder B | - | 39 |
+| Encoder Button | - | 35 |
+| KEY0 Button | - | 0 |
+| MAX31855 CLK | - | 18 |
+| MAX31855 DO/MISO | - | 19 |
+| MAX31855 CS Front | - | 21 |
+| MAX31855 CS Rear | - | 22 |
 
-### MAX31855 (Thermocouple)
-- CLK: GPIO 18
-- DO/MISO: GPIO 19
-- CS_FRONT: GPIO 21
-- CS_REAR: GPIO 22
+## Controls
 
-## Code Style
+### Encoder + ENC_BTN
+- **LongPush** (600+ ms): Toggle mode. Normal ↔ Menu
+- **ShortPush** (50–250 ms): In Menu: toggle checkbox for current row
 
-- **Allman Style** braces
-- **2 spaces** indentation
-- **lowerCamelCase** naming
-- Use std::string in stead of (Arduino) Strings
-- Comment above each function: `//-- Does xyz`
-- Comment below closing brace: `}   // functionName()`
+### KEY0 Button
+- **MidPush** (250–700 ms): Start measurements (count from 0)
+- **LongPush** (700+ ms): Stop measurements (reset counter to 0)
 
-## PiggyBackClass API
+### Display Screens
 
-De centrale control klasse voor display, input en storage.
+#### Main Screen (Normal mode)
+- Blue header with title "Ooni Stone" and version
+- Two boxes for FRONT and REAR temperatures with labels
+- Status line: `MQTT: [OK|--] METING: [<number>|STOPPED]`
 
-### Display functies
-
-```cpp
-piggyBack.begin();                           // Initialize hardware
-piggyBack.clearScreen();                     // Clear entire display
-
-// Rechthoek tekenen
-piggyBack.drawRect(x, y, w, h, fillColor, borderColor);
-
-// Tekst tekenen (default Left-aligned)
-piggyBack.drawText(x, y, "Hello", textSize, textColor, bgColor);
-
-// Tekst Right-aligned
-piggyBack.drawText(158, 4, "v0.1.7", 1, ST77XX_WHITE, ST77XX_BLUE, TextAlign::Right);
-
-// Tekst Center-aligned
-piggyBack.drawText(80, 50, "Center", 1, ST77XX_WHITE, ST77XX_BLACK, TextAlign::Center);
-
-// log-lijn (10px hoogte, automatisch padding)
-piggyBack.drawLine(20, "Initializing...", ST77XX_WHITE, ST77XX_BLACK);
+#### Menu Screen (navigate with encoder)
 ```
-
-### Encoder functies
-
-```cpp
-// Encoder rotation handling
-int delta = piggyBack.getEncoderDelta();     // Get ticks since last call
-if (delta > 0) Serial.println("CW");
-if (delta < 0) Serial.println("CCW");
-
-// Flip encoder direction
-piggyBack.switchDirection();                 // Toggle A-B / B-A
-
-// Get current direction state
-bool isSwapped = piggyBack.getEncoderDirection();  // true = B-A, false = A-B
-
-// Check encoder activity
-if (piggyBack.isEncoderActive()) {
-  Serial.println("Encoder was used recently");
-}
-```
-
-### Button events
-
-```cpp
-// In loop(), call update() altijd eerst
-piggyBack.update();
-
-// Encoder button
-ButtonEvent event = piggyBack.getEncoderButtonEvent();
-if (event == ButtonEvent::ShortPush) {
-  Serial.println("ENC: < 40ms");
-}
-if (event == ButtonEvent::MidPush) {
-  Serial.println("ENC: 40-450ms");
-}
-if (event == ButtonEvent::LongPush) {
-  Serial.println("ENC: > 900ms");
-}
-if (event == ButtonEvent::DoublePush) {
-  Serial.println("ENC: double tap");
-}
-
-// KEY0 button
-ButtonEvent event = piggyBack.getKey0ButtonEvent();
-// ... same as above
-
-// Get instant button state
-bool isPressed = piggyBack.getButtonState(PIN_ENC_BTN);  // true = pressed
-```
-
-### Storage (voorbereiding)
-
-```cpp
-piggyBack.initSD();              // Initialize SD card (stub)
-bool ready = piggyBack.isSDReady();
-String status = piggyBack.getSDStatus();     // "SD: Ready" of "SD: Not ready"
-```
-
-### Bijvoorbeeld: volledige loop
-
-```cpp
-void loop() {
-  piggyBack.update();            // Always first!
+> Free Air             [+] <
+  Rear Top             [-]
+  Rear Bottom          [-]
+  Front Top            [-]
+  Front Bottom         [-]
   
-  // Handle encoder
-  int delta = piggyBack.getEncoderDelta();
-  if (delta != 0) {
-    Serial.print("Encoder: ");
-    Serial.println(delta);
-  }
-  
-  // Handle buttons
-  ButtonEvent encEvent = piggyBack.getEncoderButtonEvent();
-  if (encEvent == ButtonEvent::ShortPush) {
-    Serial.println("Encoder button pushed");
-  }
-  
-  ButtonEvent key0Event = piggyBack.getKey0ButtonEvent();
-  if (key0Event == ButtonEvent::LongPush) {
-    Serial.println("KEY0 long push - toggle direction");
-    piggyBack.switchDirection();
-  }
-  
-  delay(10);
+BTN=toggle  Long=exit
+```
+
+Select with encoder (`>` and `<` markers), toggle with ShortPush, max 2 sensors at a time
+
+## Configuration
+
+### Build Flags (platformio.ini)
+
+```ini
+; Number of MAX31855 boards: 0 (dummy), 1 (front real), 2 (both real)
+-D NUM_MAX31855_BOARDS=0
+
+; Default selected sensors (build flag names)
+-D MAX31855_DUMMY1=\"rearTop\"
+-D MAX31855_DUMMY2=\"freeAir\"
+
+; MQTT
+-D MQTT_CLIENT_ID=\"ooni-high-temp-logger\"
+-D MQTT_TOPIC_BASE=\"ooni/stone\"
+-D MQTT_PUBLISH_INTERVAL_MS=10000
+
+; WiFi timing
+-D WIFI_CONNECT_TIMEOUT_MS=15000
+-D MQTT_CONNECT_RETRY_DELAY_MS=5000
+
+; Button timing (milliseconds)
+-D BUTTON_DEBOUNCE_MS=50
+-D BUTTON_SHORT_PUSH_MAX_MS=250
+-D BUTTON_MID_PUSH_MAX_MS=700
+```
+
+### Secrets (secrets.h)
+
+```cpp
+#define WIFI_SSID "YourSSID"
+#define WIFI_PASSWORD "YourPassword"
+#define MQTT_HOST "mqtt.example.com"
+#define MQTT_USER "username"
+#define MQTT_PASSWORD "password"
+```
+
+## MQTT Protocol
+
+### Topic: `ooni/stone/telemetry`
+
+**Payload** (JSON):
+```json
+{
+  "meting": 42,
+  "freeAir": 350.5,
+  "rearTop": 280.3
 }
 ```
+
+- `meting`: Measurement sequence number (0++, resets on stop/start)
+- Sensor fields: Only selected sensors (with their field names)
+- Values: Floating point, 1 decimal place
+
+## Operation Flow
+
+1. **Boot**: Display shows "Applying defaults", sensor defaults from build_flags are applied
+2. **Main Screen**: Shows selected sensors and their current values
+3. **Open Menu**: ENC_BTN LongPush → screen displays all 5 sensor options with checkboxes
+4. **Select Sensors**: Rotate encoder to navigate, ENC_BTN ShortPush to toggle on/off
+5. **Close Menu**: ENC_BTN LongPush → back to Main Screen
+6. **Start Measurement**: KEY0 MidPush → status: "METING: 0", publishes JSON every 10s
+7. **Stop Measurement**: KEY0 LongPush → status: "METING: STOPPED"
 
 ## Build
 
 ```bash
-platformio run -e esp32dev
-platformio run -e esp32-s3-devkitc-1
+# For ESP32-WROOM (default)
+pio run -e esp32dev
+
+# For ESP32-S3-DevKitC-1
+pio run -e esp32-s3-devkitc-1
+
+# Serial monitor
+pio device monitor -e esp32dev
 ```
+
+## Code Style
+
+- **Braces**: Allman style (opening `{` on new line)
+- **Indentation**: 2 spaces
+- **Naming**: lowerCamelCase
+- **Strings**: `std::string` (not Arduino String)
+- **Comments**: `//--` above function, `} // funcName()` at closing brace
+
+## Related Documentation
+
+- **[PiggyBackClass API](PiggyBackClass.md)** — Display, encoder and button handler
 
 ## Changelog
 
-### v0.1.7
-- Renamed PiggyBoardDisplayClass → PiggyBackClass
-- Added encoder input handling
-- Added button event detection (Short/Mid/Long/Double push)
-- Added text alignment (Left/Right/Center)
-- SD card initialization stubs
-- Input update loop integration
+### v0.2.0
+- Complete menu system for sensor selection
+- WiFi + MQTT authentication and publishing
+- Measurement timer (MQTT update every 10s)
+- Real-time measurement counter in status line
+- MAX31855 support (dummy and real boards)
+- Button event bug fix (event consumption in update())
+- Color constants (PBC_WHITE, PBC_BLACK, etc.)
 
-### v0.1.6
-- Implemented display driver
-- Boot screen with log lines
-- Main temperature display screen
-- MQTT status indicator
-- Partial screen refresh optimization
+### v0.1.9
+- Dummy temperatures with oscillation
+- Boot screen with initialization logs
+- Button handlers (stubs)
+- Encoder input handling
+
+### v0.1.7
+- PiggyBackClass (was PiggyBoardDisplayClass)
+- Encoder and button event detection
+- Text alignment (Left/Right/Center)

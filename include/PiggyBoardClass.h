@@ -1,8 +1,18 @@
-/*** Last Changed: 2026-06-29 - 14:09 ***/
+/*** Last Changed: 2026-06-29 - 16:14 ***/
 #pragma once
 
 #include <Arduino.h>
 #include <string>
+
+// PiggyBack color constants
+#define PBC_WHITE ST77XX_WHITE
+#define PBC_BLACK ST77XX_BLACK
+#define PBC_RED ST77XX_RED
+#define PBC_GREEN ST77XX_GREEN
+#define PBC_BLUE ST77XX_BLUE
+#define PBC_YELLOW ST77XX_YELLOW
+#define PBC_CYAN ST77XX_CYAN
+#define PBC_MAGENTA ST77XX_MAGENTA
 
 //-- Button timing thresholds (in milliseconds)
 #ifndef BUTTON_DEBOUNCE_MS
@@ -86,6 +96,9 @@ private:
   uint32_t key0LastReleaseMs = 0;
   bool key0WasPressed = false;
   int key0PushCount = 0;
+
+  ButtonEvent cachedEncBtnEvent = ButtonEvent::None;
+  ButtonEvent cachedKey0Event = ButtonEvent::None;
 
   bool sdReady = false;
 
