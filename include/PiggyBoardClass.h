@@ -1,28 +1,29 @@
+/*** Last Changed: 2026-06-29 - 14:09 ***/
 #pragma once
 
 #include <Arduino.h>
 #include <string>
 
 //-- Button timing thresholds (in milliseconds)
-#ifndef BUTTON_SHORT_PUSH_MAX_MS
-#define BUTTON_SHORT_PUSH_MAX_MS 100
+#ifndef BUTTON_DEBOUNCE_MS
+#define BUTTON_DEBOUNCE_MS 50
 #endif
 
-#ifndef BUTTON_MID_PUSH_MIN_MS
-#define BUTTON_MID_PUSH_MIN_MS 150
+#ifndef BUTTON_SHORT_PUSH_MAX_MS
+#define BUTTON_SHORT_PUSH_MAX_MS 150
 #endif
 
 #ifndef BUTTON_MID_PUSH_MAX_MS
-#define BUTTON_MID_PUSH_MAX_MS 450
-#endif
-
-#ifndef BUTTON_LONG_PUSH_MIN_MS
-#define BUTTON_LONG_PUSH_MIN_MS 900
+#define BUTTON_MID_PUSH_MAX_MS 600
 #endif
 
 #ifndef BUTTON_DOUBLE_PUSH_WINDOW_MS
-#define BUTTON_DOUBLE_PUSH_WINDOW_MS 400
+#define BUTTON_DOUBLE_PUSH_WINDOW_MS 500
 #endif
+
+//-- Derived thresholds (MID starts where SHORT ends, LONG starts where MID ends)
+#define BUTTON_MID_PUSH_MIN_MS BUTTON_SHORT_PUSH_MAX_MS
+#define BUTTON_LONG_PUSH_MIN_MS BUTTON_MID_PUSH_MAX_MS
 
 enum class TextAlign
 {
@@ -48,8 +49,9 @@ public:
 
   void clearScreen();
   void drawRect(int x, int y, int w, int h, uint16_t fillColor, uint16_t borderColor);
-  void drawText(int x, int y, const std::string &text, uint8_t textSize, uint16_t textColor, uint16_t bgColor, TextAlign align = TextAlign::Left);
-  void drawLine(int y, const std::string &text, uint16_t textColor, uint16_t bgColor);
+  void drawText(int x, int y, const std::string& text, uint8_t textSize, uint16_t textColor,
+                uint16_t bgColor, TextAlign align = TextAlign::Left);
+  void drawLine(int y, const std::string& text, uint16_t textColor, uint16_t bgColor);
 
   void switchDirection();
   bool getEncoderDirection();
@@ -65,9 +67,9 @@ public:
   std::string getSDStatus();
 
 private:
-  std::string clipText(const std::string &text, int maxChars) const;
+  std::string clipText(const std::string& text, int maxChars) const;
   uint16_t visualColor(uint16_t color) const;
-  int calculateTextX(int x, const std::string &text, uint8_t textSize, TextAlign align) const;
+  int calculateTextX(int x, const std::string& text, uint8_t textSize, TextAlign align) const;
 
   int8_t lastEncoderA = HIGH;
   int8_t lastEncoderB = HIGH;
@@ -87,7 +89,8 @@ private:
 
   bool sdReady = false;
 
-  ButtonEvent detectButtonEvent(uint32_t &pressStartMs, uint32_t &lastReleaseMs, bool &wasPressed, int &pushCount, int pin);
+  ButtonEvent detectButtonEvent(uint32_t& pressStartMs, uint32_t& lastReleaseMs, bool& wasPressed,
+                                int& pushCount, int pin);
 };
 
 extern PiggyBackClass piggyBack;

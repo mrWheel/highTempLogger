@@ -1,3 +1,4 @@
+/*** Last Changed: 2026-06-29 - 14:09 ***/
 #include "PiggyBoardClass.h"
 
 #include <Adafruit_GFX.h>
@@ -7,10 +8,6 @@
 #include <esp_log.h>
 
 static const char* LOG_TAG = "PiggyBack";
-
-#ifndef PROG_VERSION
-#define PROG_VERSION "v0.1.8"
-#endif
 
 #ifndef PIN_TFT_CS
 #define PIN_TFT_CS 5
@@ -88,7 +85,7 @@ const int SAFE_MAX_Y = 128;
 
 PiggyBackClass piggyBack;
 
-//— Converts normal RGB565 colors to the color encoding of this piggyback display
+// — Converts normal RGB565 colors to the color encoding of this piggyback display
 uint16_t PiggyBackClass::visualColor(uint16_t color) const
 {
 #if DISPLAY_COLOR_INVERTED
@@ -97,10 +94,10 @@ uint16_t PiggyBackClass::visualColor(uint16_t color) const
   return color;
 #endif
 
-}   // visualColor()
+} // visualColor()
 
-//— Clips text to max character count for monospaced display
-std::string PiggyBackClass::clipText(const std::string &text, int maxChars) const
+// — Clips text to max character count for monospaced display
+std::string PiggyBackClass::clipText(const std::string& text, int maxChars) const
 {
   if (maxChars <= 0)
   {
@@ -120,9 +117,9 @@ std::string PiggyBackClass::clipText(const std::string &text, int maxChars) cons
 
   return text.substr(0, maxChars - 1);
 
-}   // clipText()
+} // clipText()
 
-//— Initializes the PiggyBack board with display and input
+// — Initializes the PiggyBack board with display and input
 void PiggyBackClass::begin()
 {
   pinMode(PIN_TFT_BLK, OUTPUT);
@@ -163,14 +160,14 @@ void PiggyBackClass::begin()
   lastEncoderA = digitalRead(PIN_ENC_A);
   lastEncoderB = digitalRead(PIN_ENC_B);
 
-  Serial.printf("PiggyBack begin OK\n");
-  Serial.printf("TFT_SPI_HOST=%d\n", (int)TFT_SPI_HOST);
-  Serial.printf("tft.width()=%d\n", tft.width());
-  Serial.printf("tft.height()=%d\n", tft.height());
+  ESP_LOGV(LOG_TAG, "PiggyBack begin OK");
+  ESP_LOGV(LOG_TAG, "TFT_SPI_HOST=%d", (int)TFT_SPI_HOST);
+  ESP_LOGV(LOG_TAG, "tft.width()=%d", tft.width());
+  ESP_LOGV(LOG_TAG, "tft.height()=%d", tft.height());
 
-}   // begin()
+} // begin()
 
-//— Updates input states and processes encoder/buttons
+// — Updates input states and processes encoder/buttons
 void PiggyBackClass::update()
 {
   int8_t encoderA = digitalRead(PIN_ENC_A);
@@ -195,9 +192,9 @@ void PiggyBackClass::update()
   getEncoderButtonEvent();
   getKey0ButtonEvent();
 
-}   // update()
+} // update()
 
-//— Clears the entire display
+// — Clears the entire display
 void PiggyBackClass::clearScreen()
 {
   tft.setAddrWindow(0, 0, SAFE_MAX_X - 1, SAFE_MAX_Y - 1);
@@ -205,9 +202,9 @@ void PiggyBackClass::clearScreen()
   delay(5);
   tft.fillRect(0, 0, SAFE_MAX_X, SAFE_MAX_Y, ST77XX_BLACK);
 
-}   // clearScreen()
+} // clearScreen()
 
-//— Draws a filled rectangle with border
+// — Draws a filled rectangle with border
 void PiggyBackClass::drawRect(int x, int y, int w, int h, uint16_t fillColor, uint16_t borderColor)
 {
   if (x < 0 || y < 0 || x >= SAFE_MAX_X || y >= SAFE_MAX_Y)
@@ -226,10 +223,11 @@ void PiggyBackClass::drawRect(int x, int y, int w, int h, uint16_t fillColor, ui
   tft.fillRect(x, y, actualW, actualH, visualColor(fillColor));
   tft.drawRect(x, y, actualW, actualH, visualColor(borderColor));
 
-}   // drawRect()
+} // drawRect()
 
-//— Calculates X position based on text alignment
-int PiggyBackClass::calculateTextX(int x, const std::string &text, uint8_t textSize, TextAlign align) const
+// — Calculates X position based on text alignment
+int PiggyBackClass::calculateTextX(int x, const std::string& text, uint8_t textSize,
+                                   TextAlign align) const
 {
   int charWidth = 6 * textSize;
   int textPixelWidth = text.length() * charWidth;
@@ -249,10 +247,11 @@ int PiggyBackClass::calculateTextX(int x, const std::string &text, uint8_t textS
 
   return x;
 
-}   // calculateTextX()
+} // calculateTextX()
 
-//— Draws text at specified position with alignment
-void PiggyBackClass::drawText(int x, int y, const std::string &text, uint8_t textSize, uint16_t textColor, uint16_t bgColor, TextAlign align)
+// — Draws text at specified position with alignment
+void PiggyBackClass::drawText(int x, int y, const std::string& text, uint8_t textSize,
+                              uint16_t textColor, uint16_t bgColor, TextAlign align)
 {
   if (x < 0 || y < 0 || x >= SAFE_MAX_X || y >= SAFE_MAX_Y)
   {
@@ -271,10 +270,10 @@ void PiggyBackClass::drawText(int x, int y, const std::string &text, uint8_t tex
   tft.setCursor(actualX, y);
   tft.printf("%s", clipText(text, 16).c_str());
 
-}   // drawText()
+} // drawText()
 
-//— Draws a single line with padding and clipping
-void PiggyBackClass::drawLine(int y, const std::string &text, uint16_t textColor, uint16_t bgColor)
+// — Draws a single line with padding and clipping
+void PiggyBackClass::drawLine(int y, const std::string& text, uint16_t textColor, uint16_t bgColor)
 {
   if (y < 0 || y >= SAFE_MAX_Y)
   {
@@ -292,41 +291,42 @@ void PiggyBackClass::drawLine(int y, const std::string &text, uint16_t textColor
     tft.printf("%s", clipText(text, 16).c_str());
   }
 
-}   // drawLine()
+} // drawLine()
 
-//— Swaps encoder direction (A-B becomes B-A)
+// — Swaps encoder direction (A-B becomes B-A)
 void PiggyBackClass::switchDirection()
 {
   encoderSwapped = !encoderSwapped;
 
-}   // switchDirection()
+} // switchDirection()
 
-//— Gets current encoder direction state
+// — Gets current encoder direction state
 bool PiggyBackClass::getEncoderDirection()
 {
   return encoderSwapped;
 
-}   // getEncoderDirection()
+} // getEncoderDirection()
 
-//— Gets encoder delta since last call
+// — Gets encoder delta since last call
 int PiggyBackClass::getEncoderDelta()
 {
   int delta = encoderDelta;
   encoderDelta = 0;
   return delta;
 
-}   // getEncoderDelta()
+} // getEncoderDelta()
 
-//— Checks if encoder was active recently
+// — Checks if encoder was active recently
 bool PiggyBackClass::isEncoderActive()
 {
   uint32_t nowMs = millis();
   return (nowMs - lastEncoderChangeMs) < 100;
 
-}   // isEncoderActive()
+} // isEncoderActive()
 
-//— Detects button events with debouncing and timing detection
-ButtonEvent PiggyBackClass::detectButtonEvent(uint32_t &pressStartMs, uint32_t &lastReleaseMs, bool &wasPressed, int &pushCount, int pin)
+// — Detects button events with debouncing and timing detection
+ButtonEvent PiggyBackClass::detectButtonEvent(uint32_t& pressStartMs, uint32_t& lastReleaseMs,
+                                              bool& wasPressed, int& pushCount, int pin)
 {
   uint32_t nowMs = millis();
   bool isPressed = (digitalRead(pin) == LOW);
@@ -335,7 +335,7 @@ ButtonEvent PiggyBackClass::detectButtonEvent(uint32_t &pressStartMs, uint32_t &
   {
     pressStartMs = nowMs;
     wasPressed = true;
-    Serial.printf("[BUTTON] Pressed: pin=%d\n", pin);
+    ESP_LOGD(LOG_TAG, "[BUTTON] Pressed: pin=%d", pin);
     return ButtonEvent::None;
   }
 
@@ -343,130 +343,148 @@ ButtonEvent PiggyBackClass::detectButtonEvent(uint32_t &pressStartMs, uint32_t &
   {
     wasPressed = false;
     uint32_t pressDuration = nowMs - pressStartMs;
-    Serial.printf("[BUTTON] Released: pin=%d, duration=%lu ms\n", pin, pressDuration);
 
-    bool isDoublePush = (nowMs - lastReleaseMs) < BUTTON_DOUBLE_PUSH_WINDOW_MS;
+    if (pressDuration < BUTTON_DEBOUNCE_MS)
+    {
+      ESP_LOGV(LOG_TAG, "[BUTTON] Bounce ignored: pin=%d, duration=%lu ms", pin, pressDuration);
+      return ButtonEvent::None;
+    }
+
+    ESP_LOGD(LOG_TAG, "[BUTTON] Released: pin=%d, duration=%lu ms", pin, pressDuration);
+
+    ButtonEvent currentEvent = ButtonEvent::None;
+    if (pressDuration < BUTTON_SHORT_PUSH_MAX_MS)
+    {
+      currentEvent = ButtonEvent::ShortPush;
+    }
+    else if (pressDuration < BUTTON_MID_PUSH_MAX_MS)
+    {
+      currentEvent = ButtonEvent::MidPush;
+    }
+    else if (pressDuration >= BUTTON_LONG_PUSH_MIN_MS)
+    {
+      currentEvent = ButtonEvent::LongPush;
+    }
+
+    bool isWithinDoubleWindow = (nowMs - lastReleaseMs) < BUTTON_DOUBLE_PUSH_WINDOW_MS;
     lastReleaseMs = nowMs;
 
-    if (isDoublePush)
+    if (isWithinDoubleWindow)
     {
       pushCount++;
       if (pushCount >= 2)
       {
         pushCount = 0;
+        ESP_LOGV(LOG_TAG, "[BUTTON] DoublePush detected (pin=%d)", pin);
         return ButtonEvent::DoublePush;
       }
+      ESP_LOGV(LOG_TAG, "[BUTTON] Waiting for second push (pin=%d)", pin);
       return ButtonEvent::None;
     }
 
-    pushCount = 0;
-
-    if (pressDuration < BUTTON_SHORT_PUSH_MAX_MS)
+    pushCount = 1;
+    if (currentEvent != ButtonEvent::None)
     {
-      Serial.printf("[BUTTON] ShortPush detected (pin=%d)\n", pin);
-      return ButtonEvent::ShortPush;
+      const char* eventStr = currentEvent == ButtonEvent::ShortPush  ? "ShortPush"
+                             : currentEvent == ButtonEvent::MidPush  ? "MidPush"
+                             : currentEvent == ButtonEvent::LongPush ? "LongPush"
+                                                                     : "None";
+      ESP_LOGV(LOG_TAG, "[BUTTON] %s detected (pin=%d)", eventStr, pin);
     }
-    else if (pressDuration < BUTTON_MID_PUSH_MAX_MS)
-    {
-      Serial.printf("[BUTTON] MidPush detected (pin=%d)\n", pin);
-      return ButtonEvent::MidPush;
-    }
-    else if (pressDuration >= BUTTON_LONG_PUSH_MIN_MS)
-    {
-      Serial.printf("[BUTTON] LongPush detected (pin=%d)\n", pin);
-      return ButtonEvent::LongPush;
-    }
+    return currentEvent;
   }
 
   return ButtonEvent::None;
 
-}   // detectButtonEvent()
+} // detectButtonEvent()
 
-//— Gets encoder button event
+// — Gets encoder button event
 ButtonEvent PiggyBackClass::getEncoderButtonEvent()
 {
-  ButtonEvent event = detectButtonEvent(encBtnPressStartMs, encBtnLastReleaseMs, encBtnWasPressed, encBtnPushCount, PIN_ENC_BTN);
+  ButtonEvent event = detectButtonEvent(encBtnPressStartMs, encBtnLastReleaseMs, encBtnWasPressed,
+                                        encBtnPushCount, PIN_ENC_BTN);
 
   if (event != ButtonEvent::None)
   {
     switch (event)
     {
-      case ButtonEvent::ShortPush:
-        Serial.printf("[EVENT] ENC_BTN: ShortPush\n");
-        break;
-      case ButtonEvent::MidPush:
-        Serial.printf("[EVENT] ENC_BTN: MidPush\n");
-        break;
-      case ButtonEvent::LongPush:
-        Serial.printf("[EVENT] ENC_BTN: LongPush\n");
-        break;
-      case ButtonEvent::DoublePush:
-        Serial.printf("[EVENT] ENC_BTN: DoublePush\n");
-        break;
-      default:
-        break;
+    case ButtonEvent::ShortPush:
+      ESP_LOGI(LOG_TAG, "[EVENT] ENC_BTN: ShortPush");
+      break;
+    case ButtonEvent::MidPush:
+      ESP_LOGI(LOG_TAG, "[EVENT] ENC_BTN: MidPush");
+      break;
+    case ButtonEvent::LongPush:
+      ESP_LOGI(LOG_TAG, "[EVENT] ENC_BTN: LongPush");
+      break;
+    case ButtonEvent::DoublePush:
+      ESP_LOGI(LOG_TAG, "[EVENT] ENC_BTN: DoublePush");
+      break;
+    default:
+      break;
     }
   }
 
   return event;
 
-}   // getEncoderButtonEvent()
+} // getEncoderButtonEvent()
 
-//— Gets KEY0 button event
+// — Gets KEY0 button event
 ButtonEvent PiggyBackClass::getKey0ButtonEvent()
 {
-  ButtonEvent event = detectButtonEvent(key0PressStartMs, key0LastReleaseMs, key0WasPressed, key0PushCount, PIN_KEY0);
+  ButtonEvent event = detectButtonEvent(key0PressStartMs, key0LastReleaseMs, key0WasPressed,
+                                        key0PushCount, PIN_KEY0);
 
   if (event != ButtonEvent::None)
   {
     switch (event)
     {
-      case ButtonEvent::ShortPush:
-        Serial.printf("[EVENT] KEY0: ShortPush\n");
-        break;
-      case ButtonEvent::MidPush:
-        Serial.printf("[EVENT] KEY0: MidPush\n");
-        break;
-      case ButtonEvent::LongPush:
-        Serial.printf("[EVENT] KEY0: LongPush\n");
-        break;
-      case ButtonEvent::DoublePush:
-        Serial.printf("[EVENT] KEY0: DoublePush\n");
-        break;
-      default:
-        break;
+    case ButtonEvent::ShortPush:
+      ESP_LOGI(LOG_TAG, "[EVENT] KEY0: ShortPush");
+      break;
+    case ButtonEvent::MidPush:
+      ESP_LOGI(LOG_TAG, "[EVENT] KEY0: MidPush");
+      break;
+    case ButtonEvent::LongPush:
+      ESP_LOGI(LOG_TAG, "[EVENT] KEY0: LongPush");
+      break;
+    case ButtonEvent::DoublePush:
+      ESP_LOGI(LOG_TAG, "[EVENT] KEY0: DoublePush");
+      break;
+    default:
+      break;
     }
   }
 
   return event;
 
-}   // getKey0ButtonEvent()
+} // getKey0ButtonEvent()
 
-//— Gets current button state (true = pressed)
+// — Gets current button state (true = pressed)
 bool PiggyBackClass::getButtonState(int pin)
 {
   return (digitalRead(pin) == LOW);
 
-}   // getButtonState()
+} // getButtonState()
 
-//— Initializes SD card (stub for future implementation)
+// — Initializes SD card (stub for future implementation)
 void PiggyBackClass::initSD()
 {
-  Serial.printf("SD Card initialization stub - not yet implemented\n");
+  ESP_LOGV(LOG_TAG, "SD Card initialization stub - not yet implemented");
   sdReady = false;
 
-}   // initSD()
+} // initSD()
 
-//— Checks if SD card is ready
+// — Checks if SD card is ready
 bool PiggyBackClass::isSDReady()
 {
   return sdReady;
 
-}   // isSDReady()
+} // isSDReady()
 
-//— Gets SD card status string
+// — Gets SD card status string
 std::string PiggyBackClass::getSDStatus()
 {
   return sdReady ? "SD: Ready" : "SD: Not ready";
 
-}   // getSDStatus()
+} // getSDStatus()
